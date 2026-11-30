@@ -15,7 +15,7 @@ import reactor.core.publisher.Flux;
  */
 @RestController
 @RequestMapping("/stream/chatModel")
-public class ChatModelController {
+public class ChatController {
 
     /**
      * V1 配置 ChatModel 支持自动注入
@@ -37,7 +37,7 @@ public class ChatModelController {
     }
 
     /**
-     * V2 配置 ChatModel 支持自动注入
+     * V2 配置 ChatClient 支持自动注入
      */
     @Resource(name = "deepSeekChatClient")
     private ChatClient deepSeekChatClient;
