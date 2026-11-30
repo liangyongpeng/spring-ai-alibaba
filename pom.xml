@@ -12,6 +12,7 @@
         <module>saa-hello-world</module>
         <module>saa-stream-output</module>
         <module>saa-prompt</module>
+        <module>saa-prompt-template</module>
     </modules>
 
     <properties>
