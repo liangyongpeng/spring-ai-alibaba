@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
@@ -76,6 +77,7 @@ public class ChatController {
     }
 
     /**
+     * 多角色设定
      * 系统消息（SystemMessage）: 设置AI的行为规则和功能边界（xxx助手/什么格式返回/字数控制）
      * 用户消息（UserMessage）: 用户的提问/主题
      * 正确验证： http://localhost:8081/promptTemplate/chatModel/promptTemplate/chat2?sysTopic=法律&userTopic=知识产权
@@ -98,6 +100,46 @@ public class ChatController {
 
         // 4.调用大模型
         return deepSeekChatModel.stream(prompt.getContents());
+    }
+
+    /**
+     * 人物角色设定 （ChatModel版本）
+     * 系统消息（SystemMessage）: 通过SystemMessage来实现任务设定
+     * 设定AI为“医疗专家”时，只回答医疗问题
+     * 设定AI为“编程专家”时，只回答编程问题
+     * 正确验证： http://localhost:8081/promptTemplate/chatModel/promptTemplate/chat3?question=Java运行机制
+     * 正确验证： http://localhost:8081/promptTemplate/chatModel/promptTemplate/chat3?question=今天吃什么
+     */
+    @GetMapping("/promptTemplate/chat3")
+    public Flux<String> promptTemplate3(@RequestParam(value = "question") String question){
+
+        // 1.SystemMessage
+        Message systemMessage = new SystemMessage("你是一个Java编程助手，拒绝回答非技术问题！");
+
+        // 2.UserMessage
+        UserMessage userMessage = new UserMessage(question);
+
+        // 3.SystemMessage + UserMessage = 完整提示词
+        Prompt prompt = new Prompt(List.of(systemMessage,userMessage));
+
+        // 4.调用大模型
+        return deepSeekChatModel.stream(prompt.getContents());
+    }
+
+
+    /**
+     * 人物角色设定 （ChatClient版本）
+     * 系统消息（SystemMessage）: 通过SystemMessage来实现任务设定
+     * 设定AI为“医疗专家”时，只回答医疗问题
+     * 设定AI为“编程专家”时，只回答编程问题
+     * 正确验证： http://localhost:8081/promptTemplate/chatModel/promptTemplate/chat4?question=Java运行机制
+     * 正确验证： http://localhost:8081/promptTemplate/chatModel/promptTemplate/chat4?question=今天吃什么
+     */
+    @GetMapping("/promptTemplate/chat4")
+    public Flux<String> promptTemplate4(@RequestParam(value = "question") String question) {
+        return deepSeekChatClient.prompt().system("你是一个Java编程助手，拒绝回答非技术问题！")
+            .user(question)
+            .stream().content();
     }
 
 }
