@@ -1,0 +1,1 @@
+讲一个{topic}的故事，格式按照{format}返回，故事字数不超过{maxNumber}个字

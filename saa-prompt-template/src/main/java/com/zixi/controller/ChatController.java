@@ -1,12 +1,15 @@
 package com.zixi.controller;
 
 import jakarta.annotation.Resource;
+import java.util.List;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
+import org.springframework.ai.chat.prompt.SystemPromptTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -41,6 +44,12 @@ public class ChatController {
     @Resource(name = "qwenChatClient")
     private ChatClient qwenChatClient;
 
+    @Value("classpath:/template/alex.txt")
+    private org.springframework.core.io.Resource userTemplate;
+
+    /**
+     * 使用占位符方式替换提示词模板
+     */
     @GetMapping("/steamChatModel")
     public Flux<String> steamChatModel(@RequestParam(value = "topic") String topic, @RequestParam(value = "format") String format, @RequestParam(value = "maxNumber") int maxNumber){
 
@@ -50,6 +59,44 @@ public class ChatController {
 
         Prompt prompt = promptTemplate.create(Map.of("topic", topic, "format", format, "maxNumber", maxNumber));
 
+        return deepSeekChatModel.stream(prompt.getContents());
+    }
+
+    /**
+     * 使用读取文件方式替换文件中的提示词占位符
+     */
+    @GetMapping("/promptTemplate/chat1")
+    public Flux<String> promptTemplate1(@RequestParam(value = "topic") String topic, @RequestParam(value = "format") String format, @RequestParam(value = "maxNumber") int maxNumber){
+
+        PromptTemplate promptTemplate = new PromptTemplate(userTemplate);
+
+        Prompt prompt = promptTemplate.create(Map.of("topic", topic, "format", format, "maxNumber", maxNumber));
+
+        return deepSeekChatModel.stream(prompt.getContents());
+    }
+
+    /**
+     * 系统消息（SystemMessage）: 设置AI的行为规则和功能边界（xxx助手/什么格式返回/字数控制）
+     * 用户消息（UserMessage）: 用户的提问/主题
+     * 正确验证： http://localhost:8081/promptTemplate/chatModel/promptTemplate/chat2?sysTopic=法律&userTopic=知识产权
+     *
+     * 错误验证： http://localhost:8081/promptTemplate/chatModel/promptTemplate/chat2?sysTopic=法律&userTopic=夫妻肺片
+     */
+    @GetMapping("/promptTemplate/chat2")
+    public Flux<String> promptTemplate2(@RequestParam(value = "sysTopic") String sysTopic, @RequestParam(value = "userTopic") String userTopic){
+
+        // 1.SystemMessage
+        SystemPromptTemplate systemPromptTemplate = new SystemPromptTemplate("你是{systemTopic}助手,只回答{systemTopic}相关问题，其他的无可奉告，以txt格式输出结果！");
+        Message systemMessage = systemPromptTemplate.createMessage(Map.of("systemTopic",sysTopic));
+
+        // 2.UserMessage
+        PromptTemplate userPromptTemplate = new PromptTemplate("解释一下{userTopic}");
+        Message userMessage = userPromptTemplate.createMessage(Map.of("userTopic",userTopic));
+
+        // 3.组合【关键】 多个Message -> Prompt
+        Prompt prompt = new Prompt(List.of(systemMessage,userMessage));
+
+        // 4.调用大模型
         return deepSeekChatModel.stream(prompt.getContents());
     }
 
