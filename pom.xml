@@ -13,6 +13,7 @@
         <module>saa-stream-output</module>
         <module>saa-prompt</module>
         <module>saa-prompt-template</module>
+        <module>saa-structured-output</module>
     </modules>
 
     <properties>
